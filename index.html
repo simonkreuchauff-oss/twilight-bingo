@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Twilight Bingo</title>
+<meta name="claude:search" content="Bingo-Spiel für den Twilight-Filmabend, mit einer eigenen 5x5-Karte für jeden der fünf Filme. Jeder Browser bekommt eine zufällige Karte mit eigener Auswahl und Anordnung der Felder. Man tippt typische Klischees an, sobald sie vorkommen, und sammelt Reihen. Nebelwald mit Mond, pro Film eigene Farben. Auch: Movie Bingo, Trinkspiel-Alternative, Watchparty-Spiel.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bellefair&family=Sofia+Sans+Condensed:wght@400;600;700&display=swap">
+<style>
+*{box-sizing:border-box;min-width:0}
+/* Jeder Film hat eine feste Palette, unabhängig von Hell/Dunkel */
+body{--s1:#dfe9e4;--s2:#7fa5a3;--f1:#6f9795;--f2:#3b6664;--bg:#12302f;--on:#eef5f1;--cell:#e9f0ec;--ink:#0f2a2c;--mark:#b01f2e;--mk:#fff;--win:#ffd9c9;--title:#0f2a2c;
+margin:0;background:var(--bg);color:var(--on);font:17px/1.45 "Sofia Sans Condensed","Arial Narrow",Arial,sans-serif;overflow-x:clip;color-scheme:dark}
+body[data-f=new-moon]{--s1:#f6dfa9;--s2:#cf8d48;--f1:#b06f38;--f2:#6d3d20;--bg:#2c170e;--on:#fbeedb;--cell:#f8ecd6;--ink:#2c170e;--mark:#96281b;--win:#ffcf7a;--title:#2c170e}
+body[data-f=eclipse]{--s1:#f7b08a;--s2:#b8506a;--f1:#8d3c62;--f2:#562552;--bg:#2a1233;--on:#fbe9ec;--cell:#f8e8ea;--ink:#2a1233;--mark:#c43a34;--win:#ffc59e;--title:#2a1233}
+body[data-f=breaking-dawn-1]{--s1:#fdf3ee;--s2:#edc3bd;--f1:#c99a98;--f2:#94615f;--bg:#f6e8e3;--on:#43191f;--cell:#fffdfb;--ink:#43191f;--mark:#a3182f;--win:#a3182f;--title:#43191f;color-scheme:light}
+body[data-f=breaking-dawn-2]{--s1:#fff;--s2:#dcc9c4;--f1:#b58d88;--f2:#7c3a3b;--bg:#430e15;--on:#fdeeea;--cell:#fff6f3;--ink:#3a0b11;--mark:#e3a62b;--mk:#3a0b11;--win:#ffe09a;--title:#430e15}
+header{position:relative;height:clamp(210px,34vh,320px);overflow:hidden;background:linear-gradient(var(--s1),var(--s2))}
+header svg{position:absolute;inset:0;width:100%;height:100%}
+header div{position:relative;max-width:1180px;margin:auto;padding:22px 16px;color:var(--title)}
+h1{font:400 clamp(40px,7vw,52px)/1.05 Bellefair,Georgia,serif;margin:0}
+header p{margin:4px 0 0;font-size:19px;font-weight:600;max-width:60%}
+nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-bottom:12px}
+button{font-family:inherit;font-weight:600;font-size:17px;line-height:1.15;min-height:44px;border-radius:6px;cursor:pointer;color:inherit;background:none;border:1.5px solid currentColor;padding:6px 12px;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--win);outline-offset:2px}
+nav button{padding:4px;font-size:16px}
+nav button[aria-current=true]{background:var(--on);color:var(--bg);border-color:var(--on)}
+main{max-width:1180px;margin:auto;padding:14px 16px 48px;display:grid;gap:22px}
+#board{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+#board button{position:relative;min-height:88px;padding:16px 4px 6px;border:0;border-radius:4px;background:var(--cell);color:var(--ink);font-size:14px;font-weight:600;line-height:1.08;hyphens:auto;-webkit-hyphens:auto;overflow-wrap:break-word;display:grid;place-items:center;text-align:center}
+#board button[aria-pressed=true]{background:var(--mark);color:var(--mk)}
+/* Bissspuren auf markierten Feldern */
+#board button[aria-pressed=true]::before{content:"";position:absolute;top:5px;left:50%;width:22px;height:7px;margin-left:-11px;background:radial-gradient(circle at 3.5px 3.5px,var(--mk) 3px,#0000 3.5px),radial-gradient(circle at 18.5px 3.5px,var(--mk) 3px,#0000 3.5px)}
+#board button.win{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--win);z-index:1}
+#board span{max-width:100%;overflow-wrap:anywhere}
+#board .free{font-family:Bellefair,Georgia,serif;font-weight:400;font-size:16px}
+#stat{font:400 38px/1.05 Bellefair,Georgia,serif;margin:0}
+#sub{margin:6px 0 16px}
+.act{display:flex;flex-wrap:wrap;gap:8px}
+.act .main{background:var(--on);color:var(--bg);border-color:var(--on)}
+#msg{min-height:1.5em;margin:10px 0 0;font-weight:600}
+h2{font:400 26px/1.1 Bellefair,Georgia,serif;margin:20px 0 6px}
+aside p{max-width:62ch}
+h2+p{margin:0}
+@media(min-width:620px){#board{gap:7px}#board button{min-height:104px;font-size:18px;padding:18px 8px 8px}#board .free{font-size:24px}nav button{font-size:18px}}
+@media(min-width:980px){main{grid-template-columns:minmax(0,2.4fr) minmax(0,1fr);gap:36px}aside{padding-top:56px}}
+@media(prefers-reduced-motion:no-preference){#board button{transition:background .15s,color .15s}}
+</style>
+</head>
+<body>
+<header>
+<svg id="scene" viewBox="0 0 1200 320" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
+<div><h1>Twilight Bingo</h1><p id="film"></p></div>
+</header>
+<main>
+<section aria-label="Bingokarte">
+<nav id="tabs" aria-label="Film wählen"></nav>
+<div id="board"></div>
+</section>
+<aside>
+<div aria-live="polite"><p id="stat"></p><p id="sub"></p></div>
+<div class="act">
+<button id="copy" class="main">Ergebnis kopieren</button>
+<button id="new">Neue Karte</button>
+<button id="clear">Markierungen löschen</button>
+<button id="undo" hidden>Rückgängig</button>
+</div>
+<p id="msg" role="status"></p>
+<h2>So geht’s</h2>
+<p>Passiert etwas aus deiner Karte im Film, tipp das Feld an. Fünf in einer Reihe, waagrecht, senkrecht oder diagonal, sind ein Bingo. Wer eins hat, ruft laut „Biss!“.</p>
+<h2>Deine Karte</h2>
+<p>Jede Person bekommt beim Öffnen eine eigene Karte pro Film, mit anderen Feldern in anderer Anordnung. Sie bleibt in deinem Browser gespeichert.</p>
+</aside>
+</main>
+<script>
+{
+const COMMON=["Bella beißt sich auf die Lippe","Edward schaut gequält","Bella bringt einen Satz nicht zu Ende","Charlie ahnt mal wieder nichts","Viel zu langer Blickkontakt","Jemand seufzt dramatisch","Wald von oben im Nebel","Kontaktlinsen klar erkennbar","Vampir rennt im Zeitraffer","Bella erzählt aus dem Off","Perücke eindeutig als Perücke erkennbar","Song ist lauter als der Dialog","Jasper sieht aus, als hätte er Schmerzen","Alice hat eine Vision","Jemand von euch spricht ein Zitat mit","Ihr lacht in einer ernsten Szene","Streit: Team Edward oder Team Jacob","Jemand sagt „für immer“","Jemand von euch fragt: „Wer war das nochmal?“","Edward ist überfürsorglich","Edward steht plötzlich einfach da","Nahaufnahme von Augen","Stirn an Stirn","Fast-Kuss","Zeitlupe","Trauriges Klavier","Peinliches Schweigen","Jemand flüstert ohne Grund","Cullens stehen da wie im Modekatalog","Rosalie schaut genervt","Emmett grinst","Carlisle bleibt völlig ruhig","Jemand starrt in die Ferne","Edwards Frisur sitzt perfekt","Bella guckt verwirrt","Dialog zum Fremdschämen"];
+const FILMS=[
+{id:"twilight",tab:"Twilight",name:"Twilight: Biss zum Morgengrauen",free:"Forks ist bewölkt",f:["Es regnet","Blaustich im Bild","Bella stolpert oder rutscht aus","Edward sagt, er sei gefährlich","Edward rettet Bella","Edward weicht einer Frage aus","Edward ist plötzlich abweisend","Edward grinst schief","Edward liest Gedanken","Edward fährt zu schnell","Bellas roter Pick-up","Silberner Volvo","Cullens werden angestarrt","Szene in der Schulkantine","Mike flirtet mit Bella","Jessica plappert","Schulfreunde tratschen","Charlie und Bella schweigen sich an","Charlie ist unbeholfen","Essen im Diner","Telefonat mit Mama","Jemand riecht an Bella","Edward glitzert","Edward klettert oder springt auf Bäume","Bella stellt eine Vampirfrage","Edward ist nachts in Bellas Zimmer","Wackelige Nahaufnahme","Jacob hat lange Haare","Jemand erwähnt „kalte“ Haut","James schaut böse"]},
+{id:"new-moon",tab:"New Moon",name:"New Moon: Biss zur Mittagsstunde",free:"Jacob ohne Shirt",f:["Bella starrt ins Leere","Bella schreit im Schlaf","Edward erscheint als Nebelgestalt","Bella tut etwas Lebensmüdes","Bella schreibt Alice eine E-Mail","Bella hält sich die Brust vor Kummer","Jemand macht sich Sorgen um Bella","Bella ignoriert ihre Freunde","Jemand schraubt am Motorrad","Motorrad fährt","Sams Rudel, alle oben ohne","Jemand verwandelt sich in einen Wolf","Animierter Riesenwolf","Jacob ist wütend","Jacob grinst Bella an","Jacob flirtet","Jacob rettet Bella","Jacob nimmt Bella in den Arm","Jacob sagt, er sei schlecht für sie","Bella macht Jacob falsche Hoffnungen","Jemand redet über das Alter","Victorias rote Haare","Rote Augen","Rote Kutten","Aro ist viel zu begeistert","Jane schaut eiskalt","Anspielung auf „Romeo und Julia“","Edward redet vom Sterben","Bella weint","Bella will Vampir werden","Mike versucht es nochmal","Warme Goldtöne im Bild"]},
+{id:"eclipse",tab:"Eclipse",name:"Eclipse: Biss zum Abendrot",free:"Edward und Jacob starren sich an",f:["Jacob ohne Shirt","Edward ist eifersüchtig","Jacob provoziert Edward","Jacob sagt, Bella liebt ihn auch","Bella steht zwischen den beiden","Bella sagt „Hört auf!“","Edward redet vom Heiraten","Bella weicht dem Thema Hochzeit aus","Edward will noch warten","Bella will Vampir werden","Jemand will ihr das ausreden","Jemand macht eine Hitze-Kälte-Anspielung","Jemand beschwert sich über Gestank","Wölfe und Vampire misstrauen sich","Animierter Riesenwolf","Kampftraining","Vampir fliegt durch die Luft","Vampir zerbricht wie Porzellan","Neugeborene rasten aus","Rote Augen","Riley schaut verzweifelt","Victorias rote Haare","Nachrichten über Seattle","Volturi schauen nur zu","Rückblende mit Kostümen","Jemand erzählt eine lange Geschichte","Szene auf der Blumenwiese","Charlie mag Jacob lieber","Charlie ist misstrauisch gegen Edward","Jemand bewacht Bella","Leah ist genervt","Plan wird umständlich erklärt"]},
+{id:"breaking-dawn-1",tab:"Breaking Dawn 1",name:"Breaking Dawn: Biss zum Ende der Nacht, Teil 1",free:"Jacob ist sauer",f:["Jacob ohne Shirt","Jacob rennt wütend weg","Bella ist nervös","Alice kommandiert alle herum","Jemand macht einen Sexwitz","Jemand weint vor Rührung","Kuss, der ewig dauert","Hochzeitsdeko überall","Edward hat Schuldgefühle","Edward hat Angst um Bella","Blaue Flecken","Bella versucht Edward zu verführen","Edward sagt Nein","Strandszene","Edward ohne Shirt","Mond in Großaufnahme","Schachspiel","Bella sieht krank aus","Bella hält sich den Bauch","Bella hat seltsamen Appetit","Jemand trinkt Blut","Rosalie beschützt Bella","Streit: „Baby“ oder „Fötus“","Alle diskutieren über die Schwangerschaft","Jemand sagt, Bella wird sterben","Bella sagt, alles wird gut","Carlisle untersucht Bella","Wölfe streiten in Gedanken","Animierter Riesenwolf","Leah ist genervt","Seth ist einfach nett","Jemand lügt Charlie an"]},
+{id:"breaking-dawn-2",tab:"Breaking Dawn 2",name:"Breaking Dawn: Biss zum Ende der Nacht, Teil 2",free:"Das Baby ist animiert",f:["Renesmee ist schon wieder gewachsen","Renesmee zeigt Bilder per Berührung","Jemand ist von Renesmee verzaubert","Jacob weicht Renesmee nicht von der Seite","Jemand sagt „Nessie“","Bella ist stärker als Edward","Bella genießt ihr Vampirleben","Bella benutzt ihren Schild","Bella ist im Mama-Modus","Super-Sinne in Nahaufnahme","Jemand zeigt seine Superkraft","Neuer Vampir wird vorgestellt","Jemand erklärt die Lage nochmal","Jemand sagt „Zeugen“","Jemand sagt „unsterbliches Kind“","Jemand hat Angst vor den Volturi","Aro lacht irre","Aro nimmt jemandes Hand","Jane schaut eiskalt","Caius will Blut sehen","Marcus ist gelangweilt","Schwarze Umhänge","Schnee","Garrett macht einen Spruch","Die Rumänen wollen Rache","Kate verteilt Stromschläge","Benjamin bewegt Elemente","Jemand verliert den Kopf","Animierter Riesenwolf","Rote Augen","Schlechter Spezialeffekt","Charlie will es nicht so genau wissen","Edward und Bella turteln"]}];
+const LINES=[0,1,2,3,4].flatMap(i=>[[0,1,2,3,4].map(j=>i*5+j),[0,1,2,3,4].map(j=>j*5+i)]).concat([[0,6,12,18,24],[4,8,12,16,20]]);
+const KEY="twilight-bingo-v2",$=i=>document.getElementById(i);
+let S={},cur=FILMS[0],prev=null;
+
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=crypto.getRandomValues(new Uint32Array(1))[0]%(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+// 14 filmspezifische + 10 allgemeine Felder, Freifeld in der Mitte
+const deal=f=>{const t=shuffle([...shuffle(f.f).slice(0,14),...shuffle(COMMON).slice(0,10)]);t.splice(12,0,f.free);return{t,m:t.map((_,i)=>i===12)}};
+// Trennstellen für lange Wörter, damit sie in schmale Felder passen
+const HY="Blumen-wiese Klammer-äffchen Kontakt-linsen erkenn-bar recher-chiert Abschluss-hüte Abschluss-ball Abschluss-rede Abschluss-party aufge-fangen kunst-voll Ausge-stopfte Engels-flügeln Sonnen-brille Blick-kontakt Ballett-studio überfür-sorglich Super-massive Traum-fänger Nebel-gestalt Touristen-gruppe Verder-ben Riesen-wölfe Rück-blende Schul-parkplatz Auf-klärungs-gespräch Neuge-borene Kampf-training Schlaf-sack Zwischen-stopp Schuld-gefühle Hochzeits-rede Hochzeits-kuss abge-magert Flitter-wochen Vergangen-heit Renes-mee Schnee-flocken Seeunge-heuer Halb-vampir Erwach-sene Arm-drücken Weih-nachten Strom-schläge mensch-lich hinge-richtet verschwin-den gewach-sen marschie-ren Lager-feuer Zeit-raffer drama-tisch Porzel-lan Motor-rad verwan-delt Cafe-teria beob-achtet ange-blich Buch-seite Staub-korn Berüh-rung Elemen-te schleu-dert trai-niert Amazo-nen Rumä-nen Kletter-er Stroh-halm ein-deutig Pilz-ravioli Braut-kleid Häus-chen Schmer-zen Clear-water Okto-ber Novem-ber Dezem-ber noch-mal Gips-bein Baby-name Gefälsch-te Familien-erb-stück Nah-aufnahme Mode-katalog Fremd-schämen Schul-kantine Schul-freunde unbe-holfen abwei-send Vampir-frage Wacke-lige Lebens-müdes begeis-tert Anspie-lung eifer-süchtig provo-ziert miss-trauen miss-trauisch beschwert Nach-richten umständ-lich komman-diert Hochzeits-deko Groß-aufnahme ver-führen seltsa-men unter-sucht verzau-bert Vampir-leben Super-kraft vorge-stellt unsterb-liches gelang-weilt Spezial-effekt Riesen-wolf Trauri-ges Peinli-ches Schwei-gen angestarrt verzwei-felt versteck Gold-töne Hoff-nungen igno-riert Strand-szene Schach-spiel gefähr-lich ani-miert schwei-gen Ge-schichte disku-tieren Schwanger-schaft".split(" ").map(w=>[w.replaceAll("-",""),w.replaceAll("-","\u00ad")]);
+const hy=t=>HY.reduce((a,[w,h])=>a.replaceAll(w,h),t);
+const ok=c=>c&&Array.isArray(c.t)&&c.t.length===25&&Array.isArray(c.m)&&c.m.length===25;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
+const wins=c=>LINES.filter(l=>l.every(i=>c.m[i]));
+
+const firs=(seed,base,h,n,fill)=>{let d="",r=seed;const rnd=()=>(r=(r*16807)%2147483647)/2147483647;
+for(let i=0;i<n;i++){const x=(i+rnd()*.8)*1200/n,H=h*(.6+rnd()*.6),w=H*.2;let p=`M${x} ${base-H}`;
+for(let k=1;k<=5;k++){const y=base-H+H*k/5,q=w*k/5;p+=`L${x+q} ${y}L${x+q*.55} ${y-H*.02}`}
+p+=`L${x} ${base}`;for(let k=5;k>=1;k--){const y=base-H+H*k/5,q=w*k/5;p+=`L${x-q*.55} ${y-H*.02}L${x-q} ${y}`}d+=p+"Z"}
+return`<path d="${d}M0 ${base-h*.16}Q300 ${base-h*.34} 600 ${base-h*.16}T1200 ${base-h*.2}V330H0Z" fill="${fill}"/>`};
+const moon=i=>{const c='cx="800" cy="105"';return[
+`<circle ${c} r="62" fill="#fff" opacity=".75"/>`,
+`<path d="M815 35a72 72 0 1 0 50 102a62 62 0 1 1-50-102Z" fill="#fff6dc"/>`,
+`<circle ${c} r="92" fill="#ffe3c0" opacity=".35"/><circle ${c} r="76" fill="#ffe9cf"/><circle cx="796" cy="107" r="71" fill="var(--bg)"/>`,
+`<circle ${c} r="84" fill="#fff"/><circle cx="776" cy="85" r="15" fill="var(--s2)" opacity=".35"/><circle cx="822" cy="122" r="22" fill="var(--s2)" opacity=".3"/>`,
+`<circle ${c} r="78" fill="#c62a2f"/><circle ${c} r="66" fill="#e3a62b"/><circle ${c} r="30" fill="#2a070b"/><circle cx="782" cy="84" r="10" fill="#fff"/>`][i]};
+const scene=()=>{$("scene").innerHTML=`<g transform="translate(-75 55)">${moon(FILMS.indexOf(cur))}</g>`+firs(11,270,120,34,"var(--f1)")+firs(77,305,140,24,"var(--f2)")+firs(5,330,120,19,"var(--bg)")};
+
+const status=()=>{const c=S[cur.id],w=wins(c),n=c.m.filter(Boolean).length,hot=new Set(w.flat());
+[...$("board").children].forEach((b,i)=>{b.setAttribute("aria-pressed",c.m[i]);b.classList.toggle("win",hot.has(i))});
+const near=LINES.filter(l=>l.filter(i=>c.m[i]).length===4).length;
+$("stat").textContent=n===25?"Volle Karte!":w.length===0?"Noch kein Bingo":w.length===1?"Biss! Ein Bingo":`Biss! ${w.length} Bingos`;
+$("sub").textContent=`${n} von 25 Feldern markiert`+(near?`, bei ${near} ${near===1?"Reihe":"Reihen"} fehlt nur eins`:"")};
+const draw=()=>{const c=S[cur.id];document.body.dataset.f=cur.id;$("film").textContent=cur.name;
+$("tabs").innerHTML=FILMS.map(f=>`<button data-id="${f.id}" aria-current="${f===cur}">${f.tab}</button>`).join("");
+$("board").replaceChildren(...c.t.map((t,i)=>{const b=document.createElement("button");const s=document.createElement("span");s.textContent=hy(t);b.append(s);b.dataset.i=i;if(i===12)b.className="free";return b}));
+scene();status()};
+const keep=()=>{prev={id:cur.id,c:structuredClone(S[cur.id])};$("undo").hidden=false};
+const go=id=>{const f=FILMS.find(f=>f.id===id)||FILMS[0];if(f!==cur){prev=null;$("undo").hidden=true;$("msg").textContent=""}cur=f;draw()};
+
+const start=d=>{
+let saved={};try{saved=JSON.parse(localStorage.getItem(KEY))||{}}catch{}
+for(const f of FILMS)S[f.id]=[d?.S?.[f.id],saved[f.id]].find(ok)||deal(f);
+save();go(location.hash.slice(1)||d?.cur);
+$("tabs").onclick=e=>{const b=e.target.closest("button");if(!b)return;go(b.dataset.id);try{history.replaceState(null,"","#"+b.dataset.id)}catch{}};
+addEventListener("hashchange",()=>go(location.hash.slice(1)));
+$("board").onclick=e=>{const b=e.target.closest("button");if(!b||b.dataset.i==="12")return;const m=S[cur.id].m;m[b.dataset.i]=!m[b.dataset.i];save();status()};
+$("new").onclick=()=>{keep();S[cur.id]=deal(cur);save();draw();$("msg").textContent="Neue Karte gezogen."};
+$("clear").onclick=()=>{keep();S[cur.id].m=S[cur.id].m.map((_,i)=>i===12);save();status();$("msg").textContent="Markierungen gelöscht."};
+$("undo").onclick=()=>{if(!prev)return;S[prev.id]=prev.c;prev=null;$("undo").hidden=true;save();draw();$("msg").textContent="Wiederhergestellt."};
+$("copy").onclick=async()=>{const c=S[cur.id],w=wins(c).length;
+const txt=`Twilight Bingo, ${cur.tab}: ${w} ${w===1?"Bingo":"Bingos"}\n`+[0,1,2,3,4].map(r=>c.m.slice(r*5,r*5+5).map(x=>x?"🟥":"⬜").join("")).join("\n");
+try{await navigator.clipboard.writeText(txt);$("msg").textContent="Kopiert. Jetzt in den Gruppenchat damit."}catch{$("msg").textContent="Kopieren wurde vom Browser blockiert."}};
+window.claude?.hot?.snapshot?.(()=>({S,cur:cur.id}))};
+const h=window.claude?.hot;h?.ready?h.ready(start):start(h?.data??{});
+}
+</script>
+</body>
+</html>
